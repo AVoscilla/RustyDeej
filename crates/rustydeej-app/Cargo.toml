@@ -1,0 +1,21 @@
+[package]
+name = "rustydeej-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+auto-launch.workspace = true
+iced.workspace = true
+rustydeej-audio.workspace = true
+rustydeej-core.workspace = true
+rustydeej-hw.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tray-icon.workspace = true

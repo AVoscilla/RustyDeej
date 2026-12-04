@@ -1,0 +1,16 @@
+[package]
+name = "rustydeej-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rustydeej-core.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libpulse-binding.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows.workspace = true

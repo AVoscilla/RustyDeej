@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=RustyDeej
+Comment=Hardware audio mixer for Arduino controllers
+Exec=rustydeej-app
+Categories=AudioVideo;Audio;Mixer;
+Terminal=false
+StartupNotify=false

@@ -1,0 +1,14 @@
+# Grant local desktop user access to common Arduino / USB-to-Serial adapters
+# without needing manual dialout/uucp group membership.
+# Install to: /etc/udev/rules.d/99-rustydeej.rules
+# Reload with: sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# QinHeng CH340 / CH341 (TenstarRobot Nano & most Nano clones)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", TAG+="uaccess"
+# FTDI FT232R
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", TAG+="uaccess"
+# Silicon Labs CP210x
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", TAG+="uaccess"
+# Official Arduino
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2a03", TAG+="uaccess"

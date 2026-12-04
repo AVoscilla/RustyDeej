@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rustydeej-core",
+    "crates/rustydeej-hw",
+    "crates/rustydeej-audio",
+    "crates/rustydeej-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/your-username/RustyDeej"
+
+[workspace.dependencies]
+rustydeej-core = { path = "crates/rustydeej-core" }
+rustydeej-hw = { path = "crates/rustydeej-hw" }
+rustydeej-audio = { path = "crates/rustydeej-audio" }
+
+anyhow = "1"
+auto-launch = "0.5"
+directories = "6"
+iced = { version = "0.14", features = ["tokio", "canvas"] }
+ksni = { version = "0.3", features = ["blocking"] }
+libpulse-binding = "2"
+serde = { version = "1", features = ["derive"] }
+serialport = "4"
+thiserror = "2"
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tray-icon = "0.19"
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
