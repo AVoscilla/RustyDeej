@@ -117,7 +117,7 @@ Because the TenstarRobot Nano uses a CH340 chip and AVR bootloader:
 - [ ] Packaging & OS integration:
   - [x] Linux `udev` rule (`packaging/linux/99-rustydeej.rules`) so no manual `dialout`/`uucp` group troubleshooting is needed
   - [x] Linux `.desktop` entry (`packaging/linux/rustydeej.desktop`) & optimized release profile (`target/release/rustydeej-app`)
-  - [ ] Windows single-binary `.exe` / installer & GitHub Actions cross-platform CI
+  - [x] Windows single-binary `.exe` / GitHub Actions cross-platform CI (`.github/workflows/release.yml`)
 
 ---
 
