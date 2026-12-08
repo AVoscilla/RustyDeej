@@ -22,9 +22,12 @@ anyhow = "1"
 auto-launch = "0.5"
 directories = "6"
 iced = { version = "0.14", features = ["tokio", "canvas"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 ksni = { version = "0.3", features = ["blocking"] }
 libpulse-binding = "2"
 serde = { version = "1", features = ["derive"] }
+semver = "1"
+serde_json = "1"
 serialport = "4"
 thiserror = "2"
 toml = "0.8"

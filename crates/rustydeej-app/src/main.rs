@@ -5,6 +5,7 @@ mod color_picker;
 mod runtime;
 mod tray;
 mod ui;
+mod update;
 
 use std::env;
 use std::thread;

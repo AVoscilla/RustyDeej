@@ -26,6 +26,7 @@ Build your own physical volume mixer with potentiometers or slide faders, plug i
 - **Per-Slider Tuning:** Custom labels, slider inversion, and **Linear** or **Logarithmic (`x²`)** volume curves (great for linear potentiometers), plus configurable noise hysteresis.
 - **Profiles & Themes:** Up to 5 switchable profiles and built-in themes (`Tokyo Night`, `Catppuccin Mocha`, `Dark`, `Light`, or a custom hex theme).
 - **Autostart & Headless Modes:** Supports launching minimized to tray (`--minimized`), running without a GUI (`--headless`), or inspecting audio devices/sessions (`--list`).
+- **Update Checker:** Silently checks GitHub Releases on startup and via a **Check for Updates** button in Settings; when a newer version exists, a badge appears in the header and one click opens the download page.
 
 ---
 

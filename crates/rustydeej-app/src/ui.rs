@@ -24,6 +24,7 @@ use crate::autostart;
 use crate::color_picker::{self, Hsv, hsv_to_rgb, rgb_to_hsv};
 use crate::runtime::{LiveSnapshot, RuntimeHandle};
 use crate::tray::{TrayEvent, TrayHandle, TrayState, generate_icon_rgba};
+use crate::update::{self, UpdateStatus};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActiveView {
@@ -185,6 +186,10 @@ pub enum Message {
     DragHoverSlider(Option<usize>),
     EndDrag,
     RightCustomAppChanged(String),
+    GoToSettings,
+    CheckUpdates,
+    UpdateCheckFinished(Result<UpdateStatus, String>),
+    OpenLatestRelease,
 }
 
 pub struct RustyDeejApp {
@@ -213,6 +218,7 @@ pub struct RustyDeejApp {
     drag_hover_slider: Option<usize>,
     new_profile_name: String,
     save_error: Option<String>,
+    update_status: UpdateStatus,
 }
 
 fn main_window_settings() -> window::Settings {
@@ -258,6 +264,12 @@ pub fn run_gui(
         (Some(id), task.map(Message::WindowOpened))
     };
 
+    // Silently check GitHub Releases for a newer version in the background.
+    let startup_task = Task::batch([
+        startup_task,
+        Task::perform(update::check_latest_release(), Message::UpdateCheckFinished),
+    ]);
+
     let initial_draft = cfg
         .active_custom_theme
         .as_ref()
@@ -293,6 +305,7 @@ pub fn run_gui(
         drag_hover_slider: None,
         new_profile_name: String::new(),
         save_error: None,
+        update_status: UpdateStatus::Unknown,
     };
 
     let cell = Mutex::new(Some((app, startup_task)));
@@ -516,6 +529,26 @@ impl RustyDeejApp {
             }
             Message::RefreshAudio => {
                 self.runtime.refresh_audio();
+            }
+            Message::GoToSettings => {
+                self.active_view = ActiveView::Settings;
+            }
+            Message::CheckUpdates => {
+                self.update_status = UpdateStatus::Checking;
+                return Task::perform(
+                    update::check_latest_release(),
+                    Message::UpdateCheckFinished,
+                );
+            }
+            Message::UpdateCheckFinished(result) => {
+                self.update_status = result.unwrap_or_else(UpdateStatus::Failed);
+            }
+            Message::OpenLatestRelease => {
+                if let UpdateStatus::Available { url, .. } = &self.update_status
+                    && let Err(err) = update::open_url(url)
+                {
+                    warn!("Failed to open release page in browser: {err}");
+                }
             }
             Message::SelectTheme(sel) => {
                 match sel {
@@ -859,23 +892,36 @@ impl RustyDeejApp {
             Space::new().width(0).into()
         };
 
-        row![
+        let mut header = row![
             text("RustyDeej").size(22),
             Space::new().width(12),
             text(status_label).size(13).color(status_dot_color),
             Space::new().width(Length::Fill),
             drag_hint,
             profile_pills,
+        ];
+
+        if matches!(self.update_status, UpdateStatus::Available { .. }) {
+            header = header.push(
+                button(text("⬆ Update available").size(12))
+                    .style(button::secondary)
+                    .on_press(Message::GoToSettings)
+                    .padding([5, 10]),
+            );
+        }
+
+        header = header.push(
             button(text("Refresh Audio").size(13))
                 .on_press(Message::RefreshAudio)
                 .padding([6, 10]),
+        );
+        header = header.push(
             button(text(settings_btn_label).size(13))
                 .on_press(Message::ToggleSettings)
                 .padding([6, 12]),
-        ]
-        .spacing(10)
-        .align_y(Alignment::Center)
-        .into()
+        );
+
+        header.spacing(10).align_y(Alignment::Center).into()
     }
 
     fn view_mixer(&self) -> Element<'_, Message> {
@@ -1313,6 +1359,7 @@ impl RustyDeejApp {
                     .padding([6, 12]),
             ]
             .align_y(Alignment::Center),
+            self.view_update_row(),
             rule::horizontal(1),
             text("Profiles").size(16),
             new_profile_row,
@@ -1328,6 +1375,53 @@ impl RustyDeejApp {
             .width(Length::Fill)
             .height(Length::Fill)
             .into()
+    }
+
+    fn view_update_row(&self) -> Element<'_, Message> {
+        let mut row = row![
+            text("Updates:").width(Length::Fixed(140.0)),
+            text(format!("RustyDeej v{}", update::CURRENT_VERSION)).size(13),
+            Space::new().width(12),
+            button(text("Check for Updates").size(13))
+                .on_press_maybe(
+                    (self.update_status != UpdateStatus::Checking)
+                        .then_some(Message::CheckUpdates),
+                )
+                .padding([6, 12]),
+        ]
+        .spacing(10)
+        .align_y(Alignment::Center);
+
+        match &self.update_status {
+            UpdateStatus::Unknown => {}
+            UpdateStatus::Checking => {
+                row = row.push(text("Checking GitHub Releases…").size(13));
+            }
+            UpdateStatus::UpToDate { version } => {
+                row = row.push(text(format!("You're up to date ({version}).")).size(13));
+            }
+            UpdateStatus::Available { version, .. } => {
+                row = row.push(
+                    text(format!("New version {version} available!"))
+                        .size(13)
+                        .color(Color::from_rgb(0.95, 0.70, 0.25)),
+                );
+                row = row.push(
+                    button(text(format!("Download {version}")).size(13))
+                        .on_press(Message::OpenLatestRelease)
+                        .padding([6, 12]),
+                );
+            }
+            UpdateStatus::Failed(err) => {
+                row = row.push(
+                    text(format!("Check failed: {err}"))
+                        .size(13)
+                        .color(Color::from_rgb(0.95, 0.45, 0.45)),
+                );
+            }
+        }
+
+        row.into()
     }
 
     fn view_theme_editor(&self) -> Element<'_, Message> {
