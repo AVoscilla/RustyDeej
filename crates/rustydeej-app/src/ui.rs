@@ -23,7 +23,7 @@ use tracing::warn;
 use crate::autostart;
 use crate::color_picker::{self, Hsv, hsv_to_rgb, rgb_to_hsv};
 use crate::runtime::{LiveSnapshot, RuntimeHandle};
-use crate::tray::{TrayEvent, TrayHandle, TrayState};
+use crate::tray::{TrayEvent, TrayHandle, TrayState, generate_icon_rgba};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActiveView {
@@ -219,6 +219,7 @@ fn main_window_settings() -> window::Settings {
     window::Settings {
         size: Size::new(1040.0, 640.0),
         exit_on_close_request: false,
+        icon: window::icon::from_rgba(generate_icon_rgba(true), 32, 32).ok(),
         ..Default::default()
     }
 }

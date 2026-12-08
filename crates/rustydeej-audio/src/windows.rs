@@ -2,6 +2,7 @@ use std::path::Path;
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
+use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
 use windows::Win32::Foundation::{CloseHandle, S_OK};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{
@@ -10,11 +11,12 @@ use windows::Win32::Media::Audio::{
     eRender,
 };
 use windows::Win32::System::Com::{
-    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize, STGM_READ,
 };
 use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
+use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::core::{Interface, PWSTR};
 
 use crate::{AudioBackend, AudioDevice, AudioError, AudioSession};
@@ -246,6 +248,17 @@ unsafe fn wasapi_list_sessions(
     Ok(sessions)
 }
 
+/// Reads the human-readable endpoint name (e.g. "Speakers (Realtek Audio)")
+/// from the device property store, if available.
+unsafe fn wasapi_device_friendly_name(device: &IMMDevice) -> Option<String> {
+    let store = device.OpenPropertyStore(STGM_READ).ok()?;
+    let value = store.GetValue(&PKEY_Device_FriendlyName).ok()?;
+    let name = windows::core::BSTR::try_from(&value).ok()?;
+    let trimmed = name.to_string();
+    let trimmed = trimmed.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
+}
+
 unsafe fn wasapi_list_devices(
     enumerator: &IMMDeviceEnumerator,
 ) -> Result<Vec<AudioDevice>, AudioError> {
@@ -280,8 +293,9 @@ unsafe fn wasapi_list_devices(
                 Err(_) => (1.0, false),
             };
             let is_default = default_id.as_deref() == Some(id.as_str());
+            let name = wasapi_device_friendly_name(&dev).unwrap_or_else(|| id.clone());
             devices.push(AudioDevice {
-                name: id.clone(),
+                name,
                 id,
                 is_input,
                 is_default,

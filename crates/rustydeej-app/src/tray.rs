@@ -17,7 +17,7 @@ pub struct TrayState {
 
 /// Generate a crisp 32x32 procedural mixer icon as RGBA bytes.
 /// Green accent when connected, amber accent when scanning.
-fn generate_icon_rgba(connected: bool) -> Vec<u8> {
+pub(crate) fn generate_icon_rgba(connected: bool) -> Vec<u8> {
     const W: usize = 32;
     const H: usize = 32;
     let mut rgba = vec![0u8; W * H * 4];
