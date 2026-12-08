@@ -75,8 +75,8 @@ mod platform {
     use super::*;
     use ksni::blocking::TrayMethods;
     use ksni::menu::{RadioGroup, RadioItem, StandardItem};
-    use ksni::{Icon, MenuItem, Tray};
-    use tracing::warn;
+    use ksni::{Icon, MenuItem, OfflineReason, Tray};
+    use tracing::{info, warn};
 
     struct LinuxTray {
         state: TrayState,
@@ -117,6 +117,16 @@ mod platform {
 
         fn activate(&mut self, _x: i32, _y: i32) {
             let _ = self.tx.send(TrayEvent::ShowWindow);
+        }
+
+        fn watcher_online(&self) {
+            info!("StatusNotifierWatcher is online; tray icon registered");
+        }
+
+        fn watcher_offline(&self, reason: OfflineReason) -> bool {
+            warn!("StatusNotifierWatcher offline ({reason:?}); will re-register when it returns");
+            // Return true to keep the service alive and retry on watcher reappearance.
+            true
         }
 
         fn menu(&self) -> Vec<MenuItem<Self>> {
@@ -196,7 +206,11 @@ mod platform {
                 state: initial.clone(),
                 tx,
             };
-            let handle = match tray.spawn() {
+            // `assume_sni_available` makes a not-yet-running watcher (e.g. Noctalia
+            // still starting under niri) a soft error: ksni stays alive and
+            // re-registers automatically once the watcher appears, instead of
+            // `spawn()` failing permanently here.
+            let handle = match tray.assume_sni_available(true).spawn() {
                 Ok(h) => Some(h),
                 Err(err) => {
                     warn!("System tray unavailable: {err}");
